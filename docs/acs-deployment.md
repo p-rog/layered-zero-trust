@@ -2,6 +2,10 @@
 
 ZTVP consumes the shared `acs` Helm chart through one Argo CD Application named `acs` in `vp-gitops`. The Application deploys Central, a local SecuredCluster, and the four ZTVP policies into `stackrox`. The RHACS Operator Subscription remains in `values-hub.yaml`.
 
+The `mbp-1095-no-acs` development branch tests a new ZTVP installation without ACS. In `values-hub.yaml`, it sets `disabled: true` on `clusterGroup.applications.acs`, `clusterGroup.subscriptions.rhacs-operator`, and `clusterGroup.namespaces.stackrox`. The cluster-group chart then omits the ACS Application, RHACS Subscription, stackrox Namespace and its OperatorGroup. Other ZTVP Applications remain enabled. Set all three flags to `false` to include ACS again in a new installation.
+
+These flags select components for installation; they are not an ACS uninstall procedure. Existing ACS resources on a reused cluster need separate ownership-aware cleanup. The shared Keycloak realm and generated Vault inputs still contain predefined ACS identity settings, which do not require a running ACS service. RHACS Argo health scripts are harmless when no RHACS custom resources exist.
+
 `overrides/values-acs.yaml` holds resource sizing, Secret references, Keycloak settings, and policy scopes. The Application overrides supply the cluster name, UI hostname, and OIDC issuer. The chart uses an exact version from `https://charts.validatedpatterns.io` after publication.
 
 | Setting | Location |

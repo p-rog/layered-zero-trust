@@ -136,8 +136,10 @@ clusterGroup:
     # Secure Supply Chain: Uncomment to enable OpenShift Pipelines
     # openshift-pipelines
     #
-    # Red Hat Advanced Cluster Security (RHACS/StackRox) - Uncomment to enable
+    # Optional ACS: disable its namespace, subscription, and Application together.
+    # Set all three disabled flags to false to include ACS in a new installation.
     stackrox:
+      disabled: true
       operatorGroup: true
       labels:
         openshift.io/cluster-monitoring: "true"
@@ -182,8 +184,9 @@ clusterGroup:
         nodeSelector:
           node-role.kubernetes.io/worker: ""
     #
-    # ACS Operator Subscription (Uncomment to enable)
+    # Optional ACS operator; disabled together with the namespace and Application.
     rhacs-operator:
+      disabled: true
       name: rhacs-operator
       namespace: openshift-operators
       channel: stable
@@ -678,6 +681,7 @@ clusterGroup:
     #
     # ACS Central, secured cluster, and policies share one external chart.
     acs:
+      disabled: true
       name: acs
       namespace: stackrox
       argoProject: hub
