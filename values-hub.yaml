@@ -683,7 +683,7 @@ clusterGroup:
       argoProject: hub
       repoURL: https://github.com/p-rog/acs-chart.git
       path: .
-      chartVersion: 282cf2074143d9e99ee314e0a1316a8464b703d0
+      chartVersion: 3f3928803e482f70fb249530b29adb686ae6157e
       extraValueFiles:
         - /overrides/values-acs.yaml
       overrides:
