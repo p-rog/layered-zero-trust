@@ -681,9 +681,9 @@ clusterGroup:
       name: acs
       namespace: stackrox
       argoProject: hub
-      repoURL: https://charts.validatedpatterns.io
-      chart: acs
-      chartVersion: 0.1.0
+      repoURL: https://github.com/p-rog/acs-chart.git
+      path: .
+      chartVersion: 282cf2074143d9e99ee314e0a1316a8464b703d0
       extraValueFiles:
         - /overrides/values-acs.yaml
       overrides:
