@@ -267,7 +267,7 @@ The actual controller workload name can vary by operator installation. Find it w
 
 ### ACS `SecurityPolicy` finalizers
 
-The `acs-policies` Application can wait for ACS `SecurityPolicy` resources to finish finalization. ACS Central processes the `securitypolicies.config.stackrox.io/finalizer`. If Central cannot deregister a policy, Argo's foreground deletion can block lower sync waves and leave the Pattern Operator waiting for child Applications.
+The consolidated `acs` Application can wait for ACS `SecurityPolicy` resources to finish finalization. The chart gives policies wave 51 and Central wave 41 so policy removal precedes Central removal. Older installations use a separate `acs-policies` Application. ACS Central processes the `securitypolicies.config.stackrox.io/finalizer`. If Central cannot deregister a policy, Argo's foreground deletion can block lower sync waves and leave the Pattern Operator waiting for child Applications.
 
 ```sh
 oc get applications.argoproj.io -A
