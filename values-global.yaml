@@ -11,3 +11,138 @@ main:
   multiSourceConfig:
     enabled: true
     clusterGroupChartVersion: "0.9.*"
+  gitops:
+    # Single-ArgoCD mode is configured by the patterns operator during bootstrap.
+    customHealthChecks: |
+      - group: platform.stackrox.io
+        kind: Central
+        check: |
+          local hs = {status = "Progressing", message = "Waiting for RHACS reconciliation"}
+          if obj.status == nil or obj.status.conditions == nil then return hs end
+          if obj.status.observedGeneration ~= nil and obj.metadata.generation ~= nil and
+             obj.status.observedGeneration < obj.metadata.generation then return hs end
+          local deployed = false
+          local available = false
+          local progressing = false
+          for _, condition in ipairs(obj.status.conditions) do
+            if condition.status == "True" then
+              if condition.type == "Tainted" or condition.type == "Irreconcilable" or
+                 condition.type == "ReleaseFailed" then
+                return {status = "Degraded", message = condition.message or condition.type}
+              end
+              if condition.type == "Deployed" then deployed = true end
+              if condition.type == "Available" then available = true end
+              if condition.type == "Progressing" then progressing = true end
+            end
+          end
+          if deployed and available and not progressing then
+            return {status = "Healthy", message = "RHACS operand is deployed and available"}
+          end
+          return hs
+      - group: platform.stackrox.io
+        kind: SecuredCluster
+        check: |
+          local hs = {status = "Progressing", message = "Waiting for RHACS reconciliation"}
+          if obj.status == nil or obj.status.conditions == nil then return hs end
+          if obj.status.observedGeneration ~= nil and obj.metadata.generation ~= nil and
+             obj.status.observedGeneration < obj.metadata.generation then return hs end
+          local deployed = false
+          local available = false
+          local progressing = false
+          for _, condition in ipairs(obj.status.conditions) do
+            if condition.status == "True" then
+              if condition.type == "Tainted" or condition.type == "Irreconcilable" or
+                 condition.type == "ReleaseFailed" then
+                return {status = "Degraded", message = condition.message or condition.type}
+              end
+              if condition.type == "Deployed" then deployed = true end
+              if condition.type == "Available" then available = true end
+              if condition.type == "Progressing" then progressing = true end
+            end
+          end
+          if deployed and available and not progressing then
+            return {status = "Healthy", message = "RHACS operand is deployed and available"}
+          end
+          return hs
+      - group: config.stackrox.io
+        kind: SecurityPolicy
+        check: |
+          local hs = {status = "Progressing", message = "Waiting for policy acceptance by Central"}
+          if obj.status == nil or obj.status.conditions == nil then return hs end
+          local accepted = false
+          for _, condition in ipairs(obj.status.conditions) do
+            if (condition.type == "PolicyValidated" or condition.type == "AcceptedByCentral") and
+               condition.status == "False" then
+              return {status = "Degraded", message = condition.message or condition.type}
+            end
+            if condition.type == "AcceptedByCentral" and condition.status == "True" then
+              accepted = true
+            end
+          end
+          if accepted and obj.status.policyId ~= nil and obj.status.policyId ~= "" then
+            return {status = "Healthy", message = "Policy accepted by Central"}
+          end
+          return hs
+      - check: |
+          local hs = {}
+          if obj.status ~= nil and obj.status.phase ~= nil then
+            if obj.status.phase == "Bound" then
+              hs.status = "Healthy"
+              hs.message = "PVC is bound"
+            elseif obj.status.phase == "Pending" then
+              hs.status = "Healthy"
+              hs.message = "PVC is pending"
+            elseif obj.status.phase == "Lost" then
+              hs.status = "Degraded"
+              hs.message = "PVC is lost"
+            else
+              hs.status = "Progressing"
+              hs.message = obj.status.phase
+            end
+          else
+            hs.status = "Progressing"
+            hs.message = "Waiting for PVC status"
+          end
+          return hs
+        kind: PersistentVolumeClaim
+      - check: |
+          local hs = {}
+          hs.status = "Progressing"
+          hs.message = "Waiting for status update."
+          if obj.status ~= nil then
+            if obj.status.conditions ~= nil then
+              for i, condition in ipairs(obj.status.conditions) do
+                if condition.type == "Done" and condition.status == "True" then
+                  hs.status = "Healthy"
+                  hs.message = condition.message
+                  return hs
+                end
+                if condition.type == "Started" and condition.status == "True" then
+                  hs.status = "Progressing"
+                  hs.message = "Realm import is running"
+                  return hs
+                end
+                if condition.type == "HasErrors" and condition.status == "True" then
+                  hs.status = "Degraded"
+                  hs.message = condition.message
+                  return hs
+                end
+              end
+            end
+          end
+          return hs
+        group: k8s.keycloak.org
+        kind: KeycloakRealmImport
+      - check: |
+          local hs = {}
+          hs.status = "Progressing"
+          hs.message = "Waiting for application status"
+          if obj.status ~= nil and obj.status.health ~= nil then
+            hs.status = obj.status.health.status
+            if obj.status.health.message ~= nil then
+              hs.message = obj.status.health.message
+            end
+          end
+          return hs
+        group: argoproj.io
+        kind: Application
